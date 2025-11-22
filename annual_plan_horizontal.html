@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الخطة السنوية أفقية</title>
+<style>
+body {
+  font-family:'Segoe UI',sans-serif;
+  background:#121212;
+  color:#eee;
+  margin:0;
+  padding:20px;
+  direction:rtl;
+}
+h1 {text-align:center; color:#00bcd4; margin-bottom:20px;}
+.action-btn, select {
+  display:inline-block;
+  margin:10px 10px 20px;
+  padding:10px 20px;
+  background-color:#004d40;
+  color:#fff;
+  border:none;
+  border-radius:12px;
+  cursor:pointer;
+  font-weight:bold;
+}
+select { background-color:#00695c; }
+.container { display:flex; flex-wrap: nowrap; overflow-x:auto; gap:15px; }
+.plan {
+  background:linear-gradient(145deg,#212121,#424242);
+  border-radius:18px;
+  padding:20px;
+  box-shadow:0 4px 10px rgba(0,0,0,0.5);
+  min-width:350px;
+  flex:0 0 auto;
+}
+.plan h2 {color:#00bcd4; border-bottom:2px solid #0097a7; padding-bottom:6px; margin-top:0;}
+.phase {
+  background: rgba(255,255,255,0.05);
+  margin:12px 0;
+  padding:12px 15px;
+  border-radius:12px;
+  border-right:4px solid #00bcd4;
+}
+.phase h3 { margin:0 0 8px 0; color:#00acc1; }
+ul {padding-right:20px;margin:0;}
+li {
+  margin-bottom:6px;
+  line-height:1.6;
+  cursor:pointer;
+  position:relative;
+  padding-left:25px;
+}
+li.completed::before {content:"✔"; color:#4caf50; position:absolute; left:0; top:0;}
+li::before {content:"•"; color:#00bcd4; display:inline-block; width:1em; position:absolute; left:0; top:0;}
+.progress-bar {height:10px; background:#263238; border-radius:5px; overflow:hidden; margin-top:8px;}
+.progress {height:100%; background:#00bcd4; width:0%; transition:width 0.3s;}
+</style>
+</head>
+<body>
+
+<h1>📅 الخطة السنوية أفقية</h1>
+
+<label for="goalFilter">اختر الهدف: </label>
+<select id="goalFilter">
+  <option value="both">كلاهما</option>
+  <option value="main">الهدف الرئيسي فقط (الكلية)</option>
+  <option value="secondary">الهدف الثانوي فقط (برمجة + إنجليزي)</option>
+</select>
+
+<button class="action-btn" onclick="resetDaily()">🔄 إعادة التعيين</button>
+
+<div class="container" id="container"></div>
+
+<script>
+const startDate = new Date(2025,11,1);
+const endDate = new Date(2026,10,30);
+const mainTasks = ["محاسبة مالية","اقتصاد","إدارة أعمال","قانون تجاري","رياضيات"];
+const secondaryTasks = ["Python","C++","إنجليزي"];
+const container = document.getElementById('container');
+const goalFilter = document.getElementById('goalFilter');
+
+function createPlans(){
+  container.innerHTML = "";
+  let currentDate = new Date(startDate);
+  let weekCounter=1;
+  while(currentDate<=endDate){
+    const dayName=currentDate.toLocaleDateString('ar-EG',{weekday:'long'});
+    const dateStr=currentDate.toLocaleDateString('ar-EG');
+    const dayDiv=document.createElement('div');
+    dayDiv.classList.add('plan');
+    dayDiv.innerHTML = `<h2>${dayName} - ${dateStr}</h2>
+      <div class="phase"><h3>المهام اليومية</h3><ul></ul></div>
+      <div class="phase"><h3>خطة الكلية</h3><ul></ul></div>
+      <div class="phase"><h3>ملخص الأسبوع ${weekCounter}</h3><div class="progress-bar"><div class="progress"></div></div></div>`;
+
+    const dailyUL = dayDiv.querySelectorAll('.phase')[0].querySelector('ul');
+    const collegeUL = dayDiv.querySelectorAll('.phase')[1].querySelector('ul');
+    const progress = dayDiv.querySelectorAll('.phase')[2].querySelector('.progress');
+
+    let dailyTasks=[], collegeTasks=[];
+    if(goalFilter.value==="both"){ dailyTasks=[...mainTasks,...secondaryTasks]; collegeTasks=mainTasks; }
+    else if(goalFilter.value==="main"){ dailyTasks=mainTasks; collegeTasks=mainTasks; }
+    else if(goalFilter.value==="secondary"){ dailyTasks=secondaryTasks; collegeTasks=[]; }
+
+    let currentHour=5;
+    dailyUL.appendChild(createLi(formatTime(currentHour)+" - "+formatTime(currentHour+0.5)+" إفطار")); currentHour+=0.5;
+    dailyTasks.forEach((task,index)=>{
+      dailyUL.appendChild(createLi(formatTime(currentHour)+" - "+formatTime(currentHour+2)+" "+task)); currentHour+=2;
+      dailyUL.appendChild(createLi(formatTime(currentHour)+" - "+formatTime(currentHour+0.25)+" راحة")); currentHour+=0.25;
+      if(currentHour>=12 && index===0){ dailyUL.appendChild(createLi(formatTime(currentHour)+" - "+formatTime(currentHour+1)+" غداء")); currentHour+=1; }
+    });
+    dailyUL.appendChild(createLi(formatTime(currentHour)+" - "+formatTime(currentHour+0.5)+" عشاء"));
+
+    let colHour=5;
+    collegeTasks.forEach(task=>{
+      collegeUL.appendChild(createLi(formatTime(colHour)+" - "+formatTime(colHour+2)+" "+task)); colHour+=2;
+      collegeUL.appendChild(createLi(formatTime(colHour)+" - "+formatTime(colHour+0.25)+" راحة")); colHour+=0.25;
+    });
+
+    container.appendChild(dayDiv);
+    if(currentDate.getDay()===5) weekCounter++;
+    currentDate.setDate(currentDate.getDate()+1);
+  }
+  setupProgressAndCheck();
+}
+
+function createLi(text){const li=document.createElement('li'); li.textContent=text; return li;}
+function formatTime(hour){let h=Math.floor(hour); let m=Math.round((hour-h)*60); let suffix=h>=12?'PM':'AM'; let hour12=h%12||12; let minStr=m===0?'00':m; return hour12+":"+minStr+" "+suffix;}
+
+function setupProgressAndCheck(){
+  const days=document.querySelectorAll('.plan');
+  days.forEach(day=>{
+    const dailyTasks=day.querySelectorAll('.phase')[0].querySelectorAll('li');
+    const collegeTasks=day.querySelectorAll('.phase')[1].querySelectorAll('li');
+    const progress=day.querySelectorAll('.phase')[2].querySelector('.progress');
+
+    // تفعيل ✔ لكل مهمة سواء يومي أو كلية
+    [...dailyTasks,...collegeTasks].forEach(task=>{
+      task.addEventListener('click', ()=>{
+        task.classList.toggle('completed');
+        const completed=day.querySelectorAll('.phase')[0].querySelectorAll('li.completed').length;
+        const total=dailyTasks.length;
+        const percent=Math.round((completed/total)*100);
+        progress.style.width=percent+'%';
+      });
+    });
+  });
+}
+
+function resetDaily(){
+  const tasks=document.querySelectorAll('li'); 
+  const progresses=document.querySelectorAll('.progress'); 
+  tasks.forEach(t=>t.classList.remove('completed')); 
+  progresses.forEach(p=>p.style.width='0%');
+}
+
+goalFilter.addEventListener('change', createPlans);
+createPlans();
+</script>
+
+</body>
+</html>
